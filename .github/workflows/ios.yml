@@ -1,0 +1,89 @@
+name: Build iPhone app
+
+on:
+  push:
+    paths: [ "ios/**", ".github/workflows/ios.yml" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Install the VLC engine (CocoaPods)
+        working-directory: ios
+        run: pod install
+
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -workspace CineVault.xcworkspace -scheme CineVault \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package the unsigned .ipa
+        working-directory: ios
+        run: |
+          rm -rf Payload CineVault.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CineVault.app Payload/
+          zip -qr CineVault.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CineVault-unsigned-ipa
+          path: ios/CineVault.ipaname: Build iPhone app
+
+on:
+  push:
+    paths: [ "ios/**", ".github/workflows/ios.yml" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Install the VLC engine (CocoaPods)
+        working-directory: ios
+        run: pod install
+
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -workspace CineVault.xcworkspace -scheme CineVault \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package the unsigned .ipa
+        working-directory: ios
+        run: |
+          rm -rf Payload CineVault.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CineVault.app Payload/
+          zip -qr CineVault.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CineVault-unsigned-ipa
+          path: ios/CineVault.ipa
